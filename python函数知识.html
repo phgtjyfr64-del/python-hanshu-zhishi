@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Python 函数大冒险 · 闯关学编程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=ZCOOL+XiaoWei&family=Caveat:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  /* ===================== 设计变量 ===================== */
+  :root {
+    --bg-cream: #FFF6E0;
+    --bg-paper: #FFFDF5;
+    --bg-soft: #FFEFC9;
+    --ink: #4A3520;
+    --ink-soft: #7A5A3E;
+    --orange: #FF8A3D;
+    --orange-deep: #E66A1F;
+    --red: #FF6B6B;
+    --green: #7BC47F;
+    --green-deep: #5BA862;
+    --blue: #5BA8E0;
+    --blue-deep: #3D89C2;
+    --yellow: #FFD93D;
+    --purple: #B19CD9;
+    --pink: #FFB6D5;
+    --shadow: 4px 4px 0 rgba(74, 53, 32, 0.85);
+    --shadow-sm: 2px 2px 0 rgba(74, 53, 32, 0.85);
+    --shadow-lg: 6px 6px 0 rgba(74, 53, 32, 0.85);
+  }
+
+  /* ===================== 基础重置 ===================== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; }
+  body {
+    font-family: "Microsoft YaHei", "微软雅黑", "幼圆", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    color: var(--ink);
+    background: var(--bg-cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.85;
+    font-size: 16px;
+    /* 纸张纹理 + 噪点 */
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(255, 217, 61, 0.15) 0%, transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(91, 168, 224, 0.12) 0%, transparent 45%),
+      radial-gradient(circle at 50% 50%, rgba(255, 138, 61, 0.08) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent 0, transparent 38px, rgba(74, 53, 32, 0.025) 38px, rgba(74, 53, 32, 0.025) 39px);
+  }
+  h1, h2, h3, h4 { font-family: "ZCOOL KuaiLe", "Caveat", cursive; font-weight: normal; }
+  .caveat { font-family: "Caveat", cursive; }
+
+  /* ===================== 顶部进度条 ===================== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: var(--bg-paper);
+    border-bottom: 3px dashed var(--ink);
+    padding: 12px 24px;
+    display: flex; align-items: center; gap: 16px;
+    box-shadow: 0 4px 0 rgba(74, 53, 32, 0.15);
+  }
+  .topbar .logo { font-family: "ZCOOL KuaiLe"; font-size: 22px; color: var(--orange-deep); display: flex; align-items: center; gap: 6px; }
+  .topbar .progress { flex: 1; display: flex; align-items: center; gap: 8px; }
+  .topbar .progress .label { font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+  .dots { display: flex; gap: 10px; }
+  .dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    background: var(--bg-soft);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: var(--ink-soft);
+    font-family: "ZCOOL KuaiLe";
+    transition: all 0.3s ease;
+  }
+  .dot.active { background: var(--yellow); transform: scale(1.15); box-shadow: var(--shadow-sm); }
+  .dot.done { background: var(--green); color: white; }
+  .dot.done::after { content: "✓"; font-weight: bold; }
+  .topbar .back-home {
+    background: var(--bg-soft);
+    border: 2.5px solid var(--ink);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-family: "ZCOOL KuaiLe";
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.2s;
+  }
+  .topbar .back-home:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 rgba(74, 53, 32, 0.85); }
+  .topbar .back-home:active { transform: translate(2px, 2px); box-shadow: 0 0 0 rgba(74, 53, 32, 0.85); }
+
+  /* ===================== 通用页面容器 ===================== */
+  .page {
+    display: none;
+    min-height: 100vh;
+    padding: 90px 24px 60px;
+    max-width: 1200px;
+    margin: 0 auto;
+    animation: fadeUp 0.6s ease;
+  }
+  body[data-page="home"] .page[data-page="home"],
+  body[data-page="level-1"] .page[data-page="level-1"],
+  body[data-page="level-2"] .page[data-page="level-2"],
+  body[data-page="level-3"] .page[data-page="level-3"],
+  body[data-page="level-4"] .page[data-page="level-4"],
+  body[data-page="level-5"] .page[data-page="level-5"],
+  body[data-page="level-6"] .page[data-page="level-6"],
+  body[data-page="complete"] .page[data-page="complete"] {
+    display: block;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===================== 首页 ===================== */
+  .hero { text-align: center; padding: 30px 0 20px; position: relative; }
+  .hero h1 {
+    font-size: clamp(40px, 6vw, 72px);
+    color: var(--orange-deep);
+    text-shadow: 3px 3px 0 var(--yellow), 6px 6px 0 rgba(74, 53, 32, 0.15);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    animation: wiggle 3s ease-in-out infinite;
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-1deg); }
+    50% { transform: rotate(1deg); }
+  }
+  .hero .subtitle {
+    font-size: 20px; color: var(--ink-soft);
+    background: linear-gradient(transparent 60%, var(--yellow) 60%);
+    display: inline-block; padding: 0 12px;
+  }
+  .hero-deco { position: absolute; font-size: 36px; animation: float 4s ease-in-out infinite; }
+  .hero-deco.d1 { top: 10px; left: 10%; }
+  .hero-deco.d2 { top: 40px; right: 12%; animation-delay: 1s; }
+  .hero-deco.d3 { bottom: 10px; left: 15%; animation-delay: 2s; }
+  .hero-deco.d4 { bottom: 30px; right: 8%; animation-delay: 0.5s; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-15px) rotate(10deg); }
+  }
+  .start-btn {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 18px 50px;
+    background: var(--orange);
+    color: white;
+    border: 3px solid var(--ink);
+    border-radius: 50px;
+    font-family: "ZCOOL KuaiLe";
+    font-size: 28px;
+    cursor: pointer;
+    box-shadow: var(--shadow-lg);
+    transition: all 0.2s;
+    text-shadow: 2px 2px 0 var(--orange-deep);
+  }
+  .start-btn:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 rgba(74, 53, 32, 0.85); }
+  .start-btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 rgba(74, 53, 32, 0.85); }
+
+  /* 地图关卡卡片 */
+  .map-wrap { margin-top: 50px; position: relative; }
+  .map-title {
+    text-align: center; font-size: 28px; color: var(--blue-deep);
+    margin-bottom: 30px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .map {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px 24px;
+    position: relative;
+  }
+  /* 地图上的虚线路径 */
+  .map::before {
+    content: "";
+    position: absolute;
+    inset: 40px 10% 40px 10%;
+    background-image:
+      linear-gradient(90deg, var(--ink) 50%, transparent 50%),
+      linear-gradient(90deg, var(--ink) 50%, transparent 50%);
+    background-size: 20px 3px;
+    background-repeat: repeat-x;
+    background-position: 0 50%, 0 50%;
+    opacity: 0.25;
+    z-index: 0;
+    transform: rotate(-2deg);
+  }
+  .level-card {
+    position: relative; z-index: 1;
+    background: var(--bg-paper);
+    border: 3px solid var(--ink);
+    border-radius: 20px 20px 25px 18px;
+    padding: 22px 18px 18px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: all 0.25s;
+    animation: bobble 4s ease-in-out infinite;
+  }
+  .level-card:nth-child(2n) { transform: rotate(0.8deg); animation-delay: 0.5s; }
+  .level-card:nth-child(3n) { transform: rotate(-0.6deg); animation-delay: 1s; }
+  @keyframes bobble {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    50% { transform: translateY(-6px) rotate(0.3deg); }
+  }
+  .level-card:hover { transform: translate(-3px, -3px) scale(1.03); box-shadow: 7px 7px 0 rgba(74, 53, 32, 0.85); }
+  .level-card.locked { opacity: 0.55; cursor: not-allowed; }
+  .level-card.locked:hover { transform: none; }
+  .level-card .badge {
+    position: absolute; top: -16px; left: -16px;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--orange);
+    color: white; font-family: "ZCOOL KuaiLe";
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    border: 3px solid var(--ink);
+    box-shadow: var(--shadow-sm);
+    z-index: 2;
+  }
+  .level-card:nth-child(2) .badge { background: var(--green); }
+  .level-card:nth-child(3) .badge { background: var(--blue); }
+  .level-card:nth-child(4) .badge { background: var(--yellow); color: var(--ink); }
+  .level-card:nth-child(5) .badge { background: var(--pink); }
+  .level-card:nth-child(6) .badge { background: var(--purple); }
+  .level-card .icon { font-size: 48px; text-align: center; margin: 8px 0 10px; }
+  .level-card h3 { font-size: 22px; color: var(--ink); text-align: center; margin-bottom: 6px; }
+  .level-card p { font-size: 14px; color: var(--ink-soft); text-align: center; }
+  .level-card .lock-icon, .level-card .done-icon {
+    position: absolute; top: 10px; right: 12px;
+    font-size: 22px;
+  }
+  .level-card .done-icon { color: var(--green-deep); }
+
+  /* ===================== 关卡页通用 ===================== */
+  .level-header { text-align: center; margin-bottom: 30px; }
+  .level-header .level-num {
+    display: inline-block;
+    font-family: "Caveat", cursive;
+    font-size: 32px;
+    color: var(--orange-deep);
+    background: var(--yellow);
+    padding: 4px 18px;
+    border: 2.5px solid var(--ink);
+    border-radius: 20px;
+    transform: rotate(-2deg);
+    box-shadow: var(--shadow-sm);
+  }
+  .level-header h2 {
+    font-size: clamp(32px, 5vw, 48px);
+    color: var(--ink);
+    margin-top: 14px;
+    text-shadow: 2px 2px 0 var(--yellow);
+  }
+  .level-header .deco-line {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin-top: 6px; color: var(--ink-soft); font-size: 18px;
+  }
+
+  .lesson-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 30px;
+  }
+  .card {
+    background: var(--bg-paper);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 24px 22px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .card.paper { background: var(--bg-paper); }
+  .card.chalk { background: #2A4A3A; color: #FFFAE0; border-color: #1A2F25; box-shadow: 4px 4px 0 #1A2F25; }
+  .card.chalk h3 { color: #FFE066; }
+  .card.soft { background: var(--bg-soft); }
+  .card h3 {
+    font-size: 24px;
+    color: var(--orange-deep);
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card p { font-size: 17px; margin-bottom: 10px; }
+  .card ul { padding-left: 22px; margin: 8px 0; }
+  .card ul li { margin: 6px 0; }
+  .highlight {
+    background: linear-gradient(transparent 60%, var(--yellow) 60%);
+    font-weight: bold; padding: 0 2px;
+  }
+  .highlight-blue { background: linear-gradient(transparent 60%, #B5E0F5 60%); padding: 0 2px; font-weight: bold; }
+  .highlight-pink { background: linear-gradient(transparent 60%, var(--pink) 60%); padding: 0 2px; font-weight: bold; }
+  .highlight-green { background: linear-gradient(transparent 60%, #B8E6B9 60%); padding: 0 2px; font-weight: bold; }
+
+  .analogy {
+    display: flex; gap: 16px; align-items: center;
+    background: var(--bg-soft);
+    border: 2.5px dashed var(--ink);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin: 12px 0;
+  }
+  .analogy .emoji-big { font-size: 56px; flex-shrink: 0; }
+  .analogy p { font-size: 16px; line-height: 1.6; }
+
+  /* 代码块 */
+  pre.code {
+    background: #1E2A38;
+    color: #FFEFC9;
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-family: "Courier New", "Menlo", monospace;
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-x: auto;
+    box-shadow: var(--shadow-sm);
+    margin: 10px 0;
+  }
+  pre.code .kw { color: #FF9B6B; font-weight: bold; }
+  pre.code .fn { color: #FFE066; }
+  pre.code .str { color: #B8E6B9; }
+  pre.code .com { color: #8A9BA8; font-style: italic; }
+  pre.code .num { color: #FFB6D5; }
+
+  /* 互动题 */
+  .quiz {
+    background: linear-gradient(135deg, #FFF9E6 0%, #FFEFC9 100%);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 26px 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .quiz::before {
+    content: "✏️ 闯关小问答";
+    position: absolute; top: -16px; left: 20px;
+    background: var(--orange);
+    color: white; font-family: "ZCOOL KuaiLe";
+    padding: 4px 16px; border-radius: 14px;
+    border: 2.5px solid var(--ink);
+    font-size: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .quiz .q { font-size: 19px; margin: 14px 0 18px; font-family: "ZCOOL KuaiLe"; color: var(--ink); }
+  .options { display: grid; gap: 12px; }
+  .opt {
+    background: var(--bg-paper);
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    padding: 14px 18px;
+    font-size: 17px;
+    font-family: "Microsoft YaHei", "微软雅黑", "幼圆", "PingFang SC", sans-serif;
+    cursor: pointer;
+    text-align: left;
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .opt:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 rgba(74, 53, 32, 0.85); }
+  .opt:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(74, 53, 32, 0.85); }
+  .opt .letter {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--yellow); border: 2px solid var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-family: "ZCOOL KuaiLe"; font-size: 17px; flex-shrink: 0;
+  }
+  .opt.correct { background: var(--green); color: white; animation: pop 0.4s; }
+  .opt.correct .letter { background: white; color: var(--green-deep); }
+  .opt.wrong { background: var(--red); color: white; animation: shake 0.5s; }
+  .opt.wrong .letter { background: white; color: var(--red); }
+  .opt:disabled { cursor: not-allowed; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+  .feedback {
+    margin-top: 16px; padding: 14px 16px;
+    border-radius: 12px; font-size: 17px;
+    display: none;
+    border: 2.5px solid;
+  }
+  .feedback.show { display: block; animation: fadeUp 0.4s; }
+  .feedback.ok { background: #E8F5E9; border-color: var(--green-deep); color: #2E5C32; }
+  .feedback.no { background: #FFE8E8; border-color: var(--red); color: #8A2828; }
+  .feedback strong { font-family: "ZCOOL KuaiLe"; }
+
+  /* 关卡底部按钮 */
+  .level-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 30px; gap: 16px; flex-wrap: wrap;
+  }
+  .nav-btn {
+    background: var(--bg-soft);
+    border: 2.5px solid var(--ink);
+    border-radius: 22px;
+    padding: 12px 26px;
+    font-family: "ZCOOL KuaiLe";
+    font-size: 18px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .nav-btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 rgba(74, 53, 32, 0.85); }
+  .nav-btn.primary { background: var(--orange); color: white; }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-btn:disabled:hover { transform: none; box-shadow: var(--shadow-sm); }
+
+  /* 关卡内"翻页"卡（两列布局，单列时切换为堆叠） */
+  .stack-card { display: flex; flex-direction: column; gap: 12px; }
+
+  /* 比较表格 */
+  .compare-table {
+    width: 100%; border-collapse: separate; border-spacing: 0;
+    background: var(--bg-paper); border: 2.5px solid var(--ink);
+    border-radius: 12px; overflow: hidden; margin: 10px 0;
+  }
+  .compare-table th, .compare-table td {
+    padding: 12px 14px; border-bottom: 2px dashed var(--ink); text-align: left;
+  }
+  .compare-table th { background: var(--yellow); font-family: "ZCOOL KuaiLe"; font-size: 17px; }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table td:first-child { background: var(--bg-soft); font-weight: bold; }
+
+  /* 演示动画盒 */
+  .demo-box {
+    background: var(--bg-paper);
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    padding: 18px;
+    margin: 12px 0;
+    box-shadow: var(--shadow-sm);
+  }
+  .demo-row { display: flex; align-items: center; gap: 14px; padding: 8px 0; flex-wrap: wrap; }
+  .demo-row .arrow { font-size: 28px; color: var(--orange-deep); }
+
+  /* ===================== 完成页 ===================== */
+  .complete-wrap {
+    text-align: center; padding-top: 40px;
+  }
+  .complete-wrap h1 {
+    font-size: clamp(48px, 7vw, 80px);
+    color: var(--orange-deep);
+    text-shadow: 3px 3px 0 var(--yellow), 6px 6px 0 rgba(74, 53, 32, 0.2);
+    margin-bottom: 18px;
+    animation: wiggle 2s ease-in-out infinite;
+  }
+  .trophy { font-size: 120px; animation: trophy-bounce 1.5s ease-in-out infinite; display: inline-block; }
+  @keyframes trophy-bounce {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-20px) rotate(5deg); }
+  }
+  .certificate {
+    display: inline-block; max-width: 700px;
+    background: var(--bg-paper);
+    border: 4px double var(--ink);
+    border-radius: 20px;
+    padding: 40px 50px;
+    margin: 20px auto;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+  }
+  .certificate h2 {
+    font-size: 42px; color: var(--orange-deep);
+    margin-bottom: 14px;
+  }
+  .certificate p { font-size: 18px; margin: 8px 0; }
+  .certificate .sign { margin-top: 24px; font-style: italic; color: var(--ink-soft); }
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px; margin: 30px 0;
+  }
+  .summary-card {
+    background: var(--bg-paper);
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    padding: 16px 14px;
+    box-shadow: var(--shadow-sm);
+    text-align: center;
+  }
+  .summary-card .emoji { font-size: 36px; }
+  .summary-card h4 { font-size: 18px; color: var(--orange-deep); margin: 6px 0 4px; }
+  .summary-card p { font-size: 14px; color: var(--ink-soft); }
+
+  /* 撒花 */
+  .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 999; }
+  .confetti span {
+    position: absolute; top: -10vh;
+    font-size: 28px;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(720deg); }
+  }
+
+  /* ===================== 响应式 ===================== */
+  @media (max-width: 880px) {
+    .lesson-grid { grid-template-columns: 1fr; }
+    .map { grid-template-columns: repeat(2, 1fr); }
+    .topbar { padding: 10px 14px; }
+    .topbar .progress .label { display: none; }
+    .page { padding: 90px 16px 50px; }
+    .card { padding: 18px 16px; }
+  }
+  @media (max-width: 520px) {
+    .map { grid-template-columns: 1fr; }
+    .hero-deco { display: none; }
+    .level-card { max-width: 360px; margin: 0 auto; width: 100%; }
+    .level-nav { flex-direction: column-reverse; }
+    .nav-btn { width: 100%; justify-content: center; }
+    .certificate { padding: 26px 20px; }
+  }
+
+  /* ===================== 工具类 ===================== */
+  .center { text-align: center; }
+  .mt-1 { margin-top: 10px; }
+  .mt-2 { margin-top: 20px; }
+  .mt-3 { margin-top: 30px; }
+  .mb-1 { margin-bottom: 10px; }
+  .emoji { font-style: normal; }
+</style>
+</head>
+<body data-page="home">
+
+<!-- ============ 顶部进度条 ============ -->
+<header class="topbar" id="topbar" style="display:none">
+  <div class="logo">🐍 Python 函数大冒险</div>
+  <div class="progress">
+    <span class="label" id="progressLabel">进度 0/6</span>
+    <div class="dots" id="dots">
+      <div class="dot" data-i="1">1</div>
+      <div class="dot" data-i="2">2</div>
+      <div class="dot" data-i="3">3</div>
+      <div class="dot" data-i="4">4</div>
+      <div class="dot" data-i="5">5</div>
+      <div class="dot" data-i="6">6</div>
+    </div>
+  </div>
+  <button class="back-home" id="backHome">🏠 回家</button>
+</header>
+
+<!-- ============ 首页 ============ -->
+<section class="page" data-page="home">
+  <div class="hero">
+    <span class="hero-deco d1">✨</span>
+    <span class="hero-deco d2">☁️</span>
+    <span class="hero-deco d3">⭐</span>
+    <span class="hero-deco d4">🌈</span>
+    <h1>Python 函数大冒险</h1>
+    <p class="subtitle">闯过 6 关，成为函数小魔法师！</p>
+    <div>
+      <button class="start-btn" id="startBtn">🚀 开始冒险</button>
+    </div>
+    <p class="mt-2" style="color:var(--ink-soft); font-size:14px;">
+      小贴士：每一关都要答对题目才能解锁下一关哦！
+    </p>
+  </div>
+
+  <div class="map-wrap">
+    <div class="map-title">🗺️ 冒险地图</div>
+    <div class="map" id="map">
+      <div class="level-card" data-level="1">
+        <div class="badge">1</div>
+        <div class="icon">📦</div>
+        <h3>认识函数</h3>
+        <p>函数到底是什么？</p>
+        <span class="lock-icon">🔒</span>
+      </div>
+      <div class="level-card" data-level="2">
+        <div class="badge">2</div>
+        <div class="icon">🦸</div>
+        <h3>函数的本领</h3>
+        <p>函数能做什么神奇的事？</p>
+        <span class="lock-icon">🔒</span>
+      </div>
+      <div class="level-card" data-level="3">
+        <div class="badge">3</div>
+        <div class="icon">✨</div>
+        <h3>创造函数</h3>
+        <p>亲手写一个自己的函数！</p>
+        <span class="lock-icon">🔒</span>
+      </div>
+      <div class="level-card" data-level="4">
+        <div class="badge">4</div>
+        <div class="icon">🎁</div>
+        <h3>参数是什么</h3>
+        <p>给函数送小礼物！</p>
+        <span class="lock-icon">🔒</span>
+      </div>
+      <div class="level-card" data-level="5">
+        <div class="badge">5</div>
+        <div class="icon">🤝</div>
+        <h3>实参与形参</h3>
+        <p>现实礼物 vs 礼物盒！</p>
+        <span class="lock-icon">🔒</span>
+      </div>
+      <div class="level-card" data-level="6">
+        <div class="badge">6</div>
+        <div class="icon">🚀</div>
+        <h3>传递方式</h3>
+        <p>值传递 & 引用传递</p>
+        <span class="lock-icon">🔒</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 关卡 1：什么是函数 ============ -->
+<section class="page" data-page="level-1">
+  <div class="level-header">
+    <span class="level-num">第 1 关</span>
+    <h2>📦 什么是函数？</h2>
+    <div class="deco-line">✏️ ✏️ ✏️</div>
+  </div>
+
+  <div class="lesson-grid">
+    <div class="card soft">
+      <h3>🎒 一句话讲清楚</h3>
+      <p>
+        <span class="highlight">函数</span>就像一个 <span class="highlight">魔法小盒子</span> 🪄。
+        你把东西放进去，它会按"说明书"做点事情，然后给你一个结果。
+      </p>
+      <div class="analogy">
+        <div class="emoji-big">🍪</div>
+        <p>
+          想象你有一个 <b>饼干模具</b>！你把面团放进去，按一下，
+          出来就是一块漂亮的星星饼干 ⭐。
+          <br>那个<b>模具</b>，就是 <b>函数</b>！
+        </p>
+      </div>
+      <ul>
+        <li>📥 <b>放进去的东西</b> → 叫"输入"</li>
+        <li>⚙️ <b>盒子里的说明书</b> → 叫"代码"</li>
+        <li>📤 <b>出来的东西</b> → 叫"输出 / 返回值"</li>
+      </ul>
+    </div>
+
+    <div class="card chalk">
+      <h3>💻 看个真实的例子</h3>
+      <p>在 Python 里，<span class="highlight">print</span> 就是一个函数：</p>
+      <pre class="code"><span class="com"># print 是一个"显示魔法盒"</span>
+<span class="fn">print</span>(<span class="str">"你好，小魔法师！"</span>)
+
+<span class="com"># 屏幕上就会显示：你好，小魔法师！</span></pre>
+      <p>这里的 <code>print</code> 是<b>函数名</b>，括号里的 <code>"你好..."</code> 是<b>交给它的内容</b>。</p>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz="1" data-answer="1">
+    <div class="q">Q1. 下面哪一个比喻，最像 Python 里的"函数"？</div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>一只在天空飞的小鸟 🐦</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>一个能放东西进去再变出新东西出来的魔法盒子 🪄</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>一支没有笔尖的铅笔 ✏️</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-quiz="2" data-answer="1">
+    <div class="q">Q2. 在代码 <code>print("hello")</code> 中，<b>"hello"</b> 是？</div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>函数名</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>交给 print 这个函数的"内容"</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>一段音乐 🎵</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="level-nav">
+    <button class="nav-btn" data-goto="home">🏠 回家</button>
+    <button class="nav-btn primary" data-next="level-2" disabled>下一关 ➡️</button>
+  </div>
+</section>
+
+<!-- ============ 关卡 2：函数可以做什么 ============ -->
+<section class="page" data-page="level-2">
+  <div class="level-header">
+    <span class="level-num">第 2 关</span>
+    <h2>🦸 函数能做什么？</h2>
+    <div class="deco-line">🌟 🌟 🌟</div>
+  </div>
+
+  <div class="lesson-grid">
+    <div class="card soft">
+      <h3>💪 函数的超能力</h3>
+      <p>函数几乎 <span class="highlight-blue">无所不能</span>！它可以：</p>
+      <ul>
+        <li>🔁 <b>重复劳动</b>：写一次，用一百次！</li>
+        <li>🧮 <b>做计算</b>：算加法、算分数、算平均分</li>
+        <li>🎨 <b>画画</b>：画星星、画房子、画小猫</li>
+        <li>🗣️ <b>说话</b>：打印文字、回答问题</li>
+        <li>📦 <b>整理东西</b>：把一堆名字排好序</li>
+      </ul>
+      <div class="analogy">
+        <div class="emoji-big">🤖</div>
+        <p>
+          有了函数，你就拥有了一支 <b>机器人小分队</b>！
+          一次"培训"，它们就能一直帮你干活～
+        </p>
+      </div>
+    </div>
+
+    <div class="card chalk">
+      <h3>💻 例子：让函数算 1+1</h3>
+      <pre class="code"><span class="kw">def</span> <span class="fn">jiafa</span>(a, b):
+    <span class="kw">return</span> a + b
+
+<span class="fn">print</span>(<span class="fn">jiafa</span>(<span class="num">3</span>, <span class="num">5</span>))   <span class="com"># 输出 8</span>
+<span class="fn">print</span>(<span class="fn">jiafa</span>(<span class="num">10</span>, <span class="num">20</span>)) <span class="com"># 输出 30</span>
+<span class="fn">print</span>(<span class="fn">jiafa</span>(<span class="num">100</span>, <span class="num">200</span>))<span class="com"># 输出 300</span></pre>
+      <p>看！我们只写了一次 <code>jiafa</code>，却用了 <b>三次</b>！这就是函数的魔法 ✨</p>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz="1" data-answer="1">
+    <div class="q">Q1. 函数最厉害的"超能力"是？</div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>会飞</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>写一次可以重复用很多次！</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>能让电脑爆炸 💥</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-quiz="2" data-answer="2">
+    <div class="q">Q2. 假如你写了一个 <code>say_hello</code> 函数，
+      <br>你 <b>一天之内</b>可以让它显示"hello"多少次？
+    </div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>只能 1 次</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>2 次</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>想多少次都可以！</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="level-nav">
+    <button class="nav-btn" data-goto="level-1">⬅️ 上一关</button>
+    <button class="nav-btn primary" data-next="level-3" disabled>下一关 ➡️</button>
+  </div>
+</section>
+
+<!-- ============ 关卡 3：如何创建函数 ============ -->
+<section class="page" data-page="level-3">
+  <div class="level-header">
+    <span class="level-num">第 3 关</span>
+    <h2>✨ 如何创建函数？</h2>
+    <div class="deco-line">🛠️ 🛠️ 🛠️</div>
+  </div>
+
+  <div class="lesson-grid">
+    <div class="card soft">
+      <h3>📐 函数的三件套</h3>
+      <p>创建一个函数，要写 <b>3 个部分</b>：</p>
+      <div class="analogy">
+        <div class="emoji-big">🍰</div>
+        <p>
+          <b>1. def</b> = "我要开始做一个魔法啦！"（<i>definition 定义的缩写</i>）<br>
+          <b>2. 名字</b> = 给你这个魔法起个名字（比如 <code>say_hi</code>）<br>
+          <b>3. 冒号 :</b> = "下面开始写说明书！"
+        </p>
+      </div>
+      <p>然后<b>缩进 4 格</b>写魔法的内容。这就是函数的身体！</p>
+    </div>
+
+    <div class="card chalk">
+      <h3>💻 第一个属于自己的函数</h3>
+      <pre class="code"><span class="kw">def</span> <span class="fn">say_hi</span>():              <span class="com"># 1) def  2) 名字  3) 冒号</span>
+    <span class="fn">print</span>(<span class="str">"嗨，小魔法师！"</span>)   <span class="com"># 缩进 4 格 = 身体</span>
+    <span class="fn">print</span>(<span class="str">"欢迎来到 Python 城堡！"</span>)
+
+<span class="fn">say_hi</span>()   <span class="com"># 👈 召唤魔法！</span>
+<span class="fn">say_hi</span>()   <span class="com"># 再召唤一次！</span></pre>
+      <p class="mt-1">⚠️ 注意：写完函数后，要 <span class="highlight-pink">调用</span> 它（写上名字 + 括号），
+        它才会真的工作哦！就像把机器人开机 ⚡</p>
+    </div>
+  </div>
+
+  <div class="demo-box">
+    <h3 style="font-size:20px; color:var(--orange-deep); margin-bottom:6px;">🧪 动手小实验</h3>
+    <p>看，下面这段代码会输出什么？</p>
+    <pre class="code"><span class="kw">def</span> <span class="fn">sing</span>():
+    <span class="fn">print</span>(<span class="str">"🎵 啦～啦～啦～"</span>)
+
+<span class="fn">sing</span>()
+<span class="fn">sing</span>()
+<span class="fn">sing</span>()</pre>
+    <p>👉 输出 <b>3 行</b>"🎵 啦～啦～啦～"，因为我们召唤了 3 次 sing！</p>
+  </div>
+
+  <div class="quiz" data-quiz="1" data-answer="1">
+    <div class="q">Q1. 在 Python 中，"创建函数"的关键字是？</div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>function</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>def</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>make</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-quiz="2" data-answer="1">
+    <div class="q">Q2. 写好了一个函数却没有"调用"它，会发生什么？</div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>电脑会爆炸 💥</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>什么都不会发生，函数不会运行</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>会自动运行 100 次</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="level-nav">
+    <button class="nav-btn" data-goto="level-2">⬅️ 上一关</button>
+    <button class="nav-btn primary" data-next="level-4" disabled>下一关 ➡️</button>
+  </div>
+</section>
+
+<!-- ============ 关卡 4：参数是什么 ============ -->
+<section class="page" data-page="level-4">
+  <div class="level-header">
+    <span class="level-num">第 4 关</span>
+    <h2>🎁 参数是什么？</h2>
+    <div class="deco-line">🎀 🎀 🎀</div>
+  </div>
+
+  <div class="lesson-grid">
+    <div class="card soft">
+      <h3>📨 给函数送小礼物</h3>
+      <p>
+        <span class="highlight">参数</span>，就是 <b>你交给函数的"小礼物"</b> 🎁。
+        函数收到礼物后，会根据礼物做不同的事情！
+      </p>
+      <div class="analogy">
+        <div class="emoji-big">🥤</div>
+        <p>
+          想象一个<b>榨果汁机</b>。<br>
+          你给它 <b>苹果</b> 🍎，它就给你苹果汁；<br>
+          你给它 <b>橙子</b> 🍊，它就给你橙汁；<br>
+          你给它 <b>西瓜</b> 🍉，它就给你西瓜汁！<br>
+          苹果、橙子、西瓜 = <b>参数</b>！
+        </p>
+      </div>
+    </div>
+
+    <div class="card chalk">
+      <h3>💻 带参数的函数</h3>
+      <pre class="code"><span class="kw">def</span> <span class="fn">say_hello</span>(<span class="fn">name</span>):   <span class="com"># name 就是参数（小名）</span>
+    <span class="fn">print</span>(<span class="str">"你好，"</span> + name + <span class="str">"!"</span>)
+
+<span class="fn">say_hello</span>(<span class="str">"小明"</span>)   <span class="com"># 礼物：苹果 → 你好,小明!</span>
+<span class="fn">say_hello</span>(<span class="str">"小红"</span>)   <span class="com"># 礼物：橙子 → 你好,小红!</span>
+<span class="fn">say_hello</span>(<span class="str">"小龙"</span>)   <span class="com"># 礼物：西瓜 → 你好,小龙!</span></pre>
+      <p>同一个函数，传入不同的"礼物"，就能得到不同的结果！🎉</p>
+    </div>
+  </div>
+
+  <div class="demo-box">
+    <h3 style="font-size:20px; color:var(--orange-deep);">💡 一个函数可以有 <b>很多</b> 个参数</h3>
+    <pre class="code"><span class="kw">def</span> <span class="fn">introduce</span>(<span class="fn">name</span>, <span class="fn">age</span>, <span class="fn">hobby</span>):
+    <span class="fn">print</span>(<span class="str">"我叫"</span> + name + <span class="str">"，今年"</span> + <span class="fn">str</span>(age) + <span class="str">"岁，喜欢"</span> + hobby)
+
+<span class="fn">introduce</span>(<span class="str">"小亮"</span>, <span class="num">9</span>, <span class="str">"画画"</span>)</pre>
+  </div>
+
+  <div class="quiz" data-quiz="1" data-answer="1">
+    <div class="q">Q1. "参数"最像下面的哪个比喻？</div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>函数的"小名"</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>你交给函数的"小礼物"</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>函数吐出来的"结果"</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-quiz="2" data-answer="2">
+    <div class="q">Q2. 一个函数最多能有多少个参数？</div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>只能 1 个</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>最多 2 个</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>想要几个有几个 (合理范围内)</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="level-nav">
+    <button class="nav-btn" data-goto="level-3">⬅️ 上一关</button>
+    <button class="nav-btn primary" data-next="level-5" disabled>下一关 ➡️</button>
+  </div>
+</section>
+
+<!-- ============ 关卡 5：实参与形参 ============ -->
+<section class="page" data-page="level-5">
+  <div class="level-header">
+    <span class="level-num">第 5 关</span>
+    <h2>🤝 实参与形参</h2>
+    <div class="deco-line">👫 👫 👫</div>
+  </div>
+
+  <div class="lesson-grid">
+    <div class="card soft">
+      <h3>🎭 两个角色大不同</h3>
+      <p>参数其实有 <b>两个名字</b>，就像演戏的两个角色：</p>
+      <ul>
+        <li>
+          <span class="highlight-blue">形参（形式参数）</span> = <b>剧本里的角色名</b> 📜<br>
+          写在 <code>def 函数名( 这里是形参 )</code> 里。它是一个 <b>占位符</b>。
+        </li>
+        <li class="mt-1">
+          <span class="highlight-pink">实参（实际参数）</span> = <b>真正上台的演员</b> 🎭<br>
+          写在 <code>函数名( 这里是实参 )</code> 里。它是一个 <b>真实存在的值</b>。
+        </li>
+      </ul>
+    </div>
+
+    <div class="card chalk">
+      <h3>💻 一眼分清</h3>
+      <pre class="code"><span class="kw">def</span> <span class="fn">say_hello</span>(<span class="fn">name</span>):  <span class="com"># 👈 name 是「形参」(占位符)</span>
+    <span class="fn">print</span>(<span class="str">"你好,"</span> + name)
+
+<span class="fn">say_hello</span>(<span class="str">"小明"</span>)     <span class="com"># 👈 "小明" 是「实参」(真实值)</span>
+<span class="fn">say_hello</span>(<span class="str">"小红"</span>)     <span class="com"># 👈 "小红" 是「实参」(真实值)</span></pre>
+    </div>
+  </div>
+
+  <table class="compare-table">
+    <thead>
+      <tr><th>对比项</th><th>形参（形式参数）</th><th>实参（实际参数）</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>📍 出现在哪里？</td>
+        <td>定义函数时 <code>def func(<b>name</b>)</code></td>
+        <td>调用函数时 <code>func(<b>"小明"</b>)</code></td>
+      </tr>
+      <tr>
+        <td>🧸 是什么？</td>
+        <td>一个 <b>占位符</b>（小名 / 空盒子）</td>
+        <td>一个 <b>真实的数据</b>（小礼物）</td>
+      </tr>
+      <tr>
+        <td>📊 数量</td>
+        <td>写几个就几个</td>
+        <td>要和形参 <b>一一对应</b></td>
+      </tr>
+      <tr>
+        <td>🎬 比喻</td>
+        <td>剧本里的"角色名"</td>
+        <td>上台的"真演员"</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="demo-box mt-2">
+    <h3 style="font-size:20px; color:var(--orange-deep);">🔁 传参 = 把"实参"的值 <b>复制</b> 给"形参"</h3>
+    <div class="demo-row">
+      <div style="background:var(--bg-soft); padding:8px 14px; border-radius:10px; border:2px solid var(--ink);">实参：小明</div>
+      <div class="arrow">➡️</div>
+      <div style="background:var(--yellow); padding:8px 14px; border-radius:10px; border:2px solid var(--ink);">形参：name</div>
+      <div class="arrow">🪄</div>
+      <div style="background:var(--green); color:white; padding:8px 14px; border-radius:10px; border:2px solid var(--ink);">打印 "你好,小明"</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz="1" data-answer="0">
+    <div class="q">Q1. <code>def greet(name):</code> 中的 <b>name</b> 是？</div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>形参（占位符）</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>实参（真实数据）</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>电脑的名字</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-quiz="2" data-answer="1">
+    <div class="q">Q2. <code>greet("小白")</code> 中的 <b>"小白"</b> 是？</div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>形参</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>实参</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>一条小白狗 🐶</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="level-nav">
+    <button class="nav-btn" data-goto="level-4">⬅️ 上一关</button>
+    <button class="nav-btn primary" data-next="level-6" disabled>下一关 ➡️</button>
+  </div>
+</section>
+
+<!-- ============ 关卡 6：参数的传递方式 ============ -->
+<section class="page" data-page="level-6">
+  <div class="level-header">
+    <span class="level-num">第 6 关</span>
+    <h2>🚀 参数的传递方式</h2>
+    <div class="deco-line">⚡ ⚡ ⚡</div>
+  </div>
+
+  <div class="lesson-grid">
+    <div class="card soft">
+      <h3>🎁 三种送礼物的方法</h3>
+      <p>把礼物 🎁 交给函数，有 <b>3 种方法</b>：</p>
+      <ul>
+        <li>📍 <span class="highlight">位置传参</span>：按顺序放</li>
+        <li>🔖 <span class="highlight-blue">关键字传参</span>：写上名字</li>
+        <li>🌟 <span class="highlight-pink">默认参数</span>：提前准备一个备胎</li>
+      </ul>
+      <div class="analogy">
+        <div class="emoji-big">🎒</div>
+        <p>
+          想象给同学送 <b>水果 + 饮料</b>。<br>
+          · 顺序放：先水果后饮料<br>
+          · 写名字："这是水果橙子、饮料可乐"<br>
+          · 备胎：饮料没买也没关系，已经准备好果汁啦！
+        </p>
+      </div>
+    </div>
+
+    <div class="card chalk">
+      <h3>📍 方式一：位置传参</h3>
+      <p>按 <b>先后顺序</b> 一一对应，最常用！</p>
+      <pre class="code"><span class="kw">def</span> <span class="fn">say_hi</span>(<span class="fn">name</span>, <span class="fn">age</span>):
+    <span class="fn">print</span>(name, <span class="str">"今年"</span>, age, <span class="str">"岁"</span>)
+
+<span class="fn">say_hi</span>(<span class="str">"小明"</span>, <span class="num">9</span>)
+<span class="com"># 小明 → name（第一个）</span>
+<span class="com"># 9   → age（第二个）</span></pre>
+      <p>⚠️ 顺序不能乱！否则会送错礼物 🎁➡️🎈</p>
+    </div>
+  </div>
+
+  <div class="lesson-grid">
+    <div class="card soft">
+      <h3>🔖 方式二：关键字传参</h3>
+      <p>调用时 <b>写上参数的名字</b>，顺序就可以随便啦！</p>
+      <div class="analogy">
+        <div class="emoji-big">🏷️</div>
+        <p>
+          就像给礼物贴上 <b>名牌</b> 🏷️，<br>
+          写清楚"这是给 name 的"、"这是给 age 的"，<br>
+          快递员就不会送错啦！
+        </p>
+      </div>
+    </div>
+
+    <div class="card chalk">
+      <h3>💻 关键字传参示例</h3>
+      <pre class="code"><span class="kw">def</span> <span class="fn">say_hi</span>(<span class="fn">name</span>, <span class="fn">age</span>):
+    <span class="fn">print</span>(name, <span class="str">"今年"</span>, age, <span class="str">"岁"</span>)
+
+<span class="com"># 用"名字 =" 的方式传入</span>
+<span class="fn">say_hi</span>(<span class="fn">age</span>=<span class="num">9</span>, <span class="fn">name</span>=<span class="str">"小红"</span>)
+<span class="com"># 顺序换了也能正常工作！</span></pre>
+      <p class="mt-1">💡 优点：<b>清楚 + 不怕顺序错</b>，代码更易读！</p>
+    </div>
+  </div>
+
+  <div class="lesson-grid">
+    <div class="card soft">
+      <h3>� 方式三：默认参数</h3>
+      <p>定义函数时，<b>给参数准备一个默认值</b> 🛟。</p>
+      <div class="analogy">
+        <div class="emoji-big">�</div>
+        <p>
+          就像 <b>救生圈</b> 🛟，<br>
+          如果调用者没传这个值，就用默认值；<br>
+          如果传了，就用调用者给的！
+        </p>
+      </div>
+    </div>
+
+    <div class="card chalk">
+      <h3>💻 默认参数示例</h3>
+      <pre class="code"><span class="kw">def</span> <span class="fn">say_hi</span>(<span class="fn">name</span>, <span class="fn">age</span>=<span class="num">10</span>):
+    <span class="fn">print</span>(name, <span class="str">"今年"</span>, age, <span class="str">"岁"</span>)
+
+<span class="fn">say_hi</span>(<span class="str">"小亮"</span>)        <span class="com"># age 没传，用默认 10</span>
+<span class="fn">say_hi</span>(<span class="str">"小花"</span>, <span class="num">8</span>)  <span class="com"># 传了 8，用 8</span>
+<span class="fn">say_hi</span>(<span class="str">"小军"</span>, <span class="fn">age</span>=<span class="num">12</span>) <span class="com"># 关键字也能用！</span></pre>
+      <p class="mt-1">💡 默认参数让函数 <b>更灵活</b>：传也行，不传也行！</p>
+    </div>
+  </div>
+
+  <table class="compare-table mt-2">
+    <thead>
+      <tr><th>方式</th><th>怎么写</th><th>特点</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>📍 位置传参</td>
+        <td><code>say_hi("小明", 9)</code></td>
+        <td>按顺序，最常用</td>
+      </tr>
+      <tr>
+        <td>🔖 关键字传参</td>
+        <td><code>say_hi(name="小明", age=9)</code></td>
+        <td>写名字，顺序随便</td>
+      </tr>
+      <tr>
+        <td>� 默认参数</td>
+        <td><code>def f(name, age=10)</code></td>
+        <td>不传也能用</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="quiz" data-quiz="1" data-answer="1">
+    <div class="q">Q1. <code>say_hi("小明", 9)</code> 这种按顺序传入参数的方式，叫做？</div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>魔术传参 🎩</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>位置传参（按顺序对应）</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>乱序传参 🌀</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-quiz="2" data-answer="0">
+    <div class="q">Q2. 想让 <code>say_hi(name, age=10)</code> 调用时不传 age，
+      <br>会发生什么？
+    </div>
+    <div class="options">
+      <button class="opt" data-idx="0"><span class="letter">A</span><span>age 会用默认值 10</span></button>
+      <button class="opt" data-idx="1"><span class="letter">B</span><span>电脑会报错 💥</span></button>
+      <button class="opt" data-idx="2"><span class="letter">C</span><span>age 变成 0</span></button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="level-nav">
+    <button class="nav-btn" data-goto="level-5">⬅️ 上一关</button>
+    <button class="nav-btn primary" data-next="complete" disabled>🎉 庆祝通关</button>
+  </div>
+</section>
+
+<!-- ============ 完成页 ============ -->
+<section class="page" data-page="complete">
+  <div class="complete-wrap">
+    <div class="trophy">🏆</div>
+    <h1>恭喜你通关啦！</h1>
+    <p style="font-size:20px; color:var(--ink-soft);">你已经成为一名 <b>Python 函数小魔法师</b> 🧙‍♂️</p>
+
+    <div class="certificate">
+      <h2>🎓 魔法证书</h2>
+      <p>兹证明 <b style="font-family:'Caveat',cursive; font-size:28px; color:var(--orange-deep);">小小探险家</b> 同学</p>
+      <p>成功闯过 <b>Python 函数大冒险</b> 的全部 6 关，</p>
+      <p>掌握了函数的概念、用法、参数与传递方式！</p>
+      <p class="caveat sign">— Python 魔法学院 —</p>
+    </div>
+
+    <h3 style="margin-top:30px; color:var(--orange-deep); font-size:24px;">🌈 你学到了什么？</h3>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="emoji">📦</div>
+        <h4>什么是函数</h4>
+        <p>函数是"魔法盒子"，能放东西进去变出新东西</p>
+      </div>
+      <div class="summary-card">
+        <div class="emoji">🦸</div>
+        <h4>函数的本领</h4>
+        <p>写一次用无数次，重复劳动的克星</p>
+      </div>
+      <div class="summary-card">
+        <div class="emoji">✨</div>
+        <h4>创造函数</h4>
+        <p>用 <code>def</code> 起头，缩进写身体，记得调用</p>
+      </div>
+      <div class="summary-card">
+        <div class="emoji">🎁</div>
+        <h4>参数</h4>
+        <p>参数就是交给函数的"小礼物"</p>
+      </div>
+      <div class="summary-card">
+        <div class="emoji">🤝</div>
+        <h4>实参与形参</h4>
+        <p>形参是占位符，实参是真实数据</p>
+      </div>
+      <div class="summary-card">
+        <div class="emoji">🚀</div>
+        <h4>传递方式</h4>
+        <p>数字/字符串用值传递，列表/字典用引用传递</p>
+      </div>
+    </div>
+
+    <button class="start-btn mt-3" id="restartBtn">🔁 再玩一次</button>
+    <button class="nav-btn mt-2" id="backHome2" style="margin-left:10px;">🏠 回到首页</button>
+  </div>
+</section>
+
+<!-- 撒花 -->
+<div class="confetti" id="confetti"></div>
+
+<script>
+/* ===================== 状态管理 ===================== */
+const STORAGE_KEY = 'python-functions-progress';
+const state = {
+  current: 'home',
+  completed: new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'))
+};
+
+function saveProgress() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.completed]));
+}
+
+/* ===================== 页面切换 ===================== */
+function gotoPage(name) {
+  state.current = name;
+  document.body.dataset.page = name;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateTopbar();
+  if (name === 'complete') launchConfetti();
+}
+
+function updateTopbar() {
+  const topbar = document.getElementById('topbar');
+  // 首页和完成页隐藏进度条
+  if (state.current === 'home') {
+    topbar.style.display = 'none';
+    return;
+  }
+  topbar.style.display = 'flex';
+  const total = state.completed.size;
+  document.getElementById('progressLabel').textContent = `进度 ${total}/6`;
+  document.querySelectorAll('.dot').forEach(d => {
+    const i = +d.dataset.i;
+    d.classList.remove('active', 'done');
+    if (state.completed.has(i)) d.classList.add('done');
+    else if (state.current === 'level-' + i) d.classList.add('active');
+  });
+}
+
+/* ===================== 地图关卡 ===================== */
+function renderMap() {
+  document.querySelectorAll('#map .level-card').forEach(card => {
+    const lv = +card.dataset.level;
+    card.classList.remove('locked');
+    const lockIcon = card.querySelector('.lock-icon');
+    const existingDone = card.querySelector('.done-icon');
+    if (existingDone) existingDone.remove();
+    if (state.completed.has(lv)) {
+      if (lockIcon) lockIcon.style.display = 'none';
+      const done = document.createElement('span');
+      done.className = 'done-icon';
+      done.textContent = '✅';
+      card.appendChild(done);
+    } else if (lv > 1 && !state.completed.has(lv - 1)) {
+      // 未解锁
+      card.classList.add('locked');
+      if (lockIcon) lockIcon.style.display = 'inline';
+    } else {
+      if (lockIcon) lockIcon.style.display = 'inline';
+    }
+  });
+}
+
+/* ===================== 闯关完成判定 ===================== */
+function checkLevelComplete(levelNum) {
+  const page = document.querySelector(`.page[data-page="level-${levelNum}"]`);
+  if (!page) return false;
+  const quizzes = page.querySelectorAll('.quiz');
+  let allRight = true;
+  quizzes.forEach(q => {
+    if (!q.dataset.done) allRight = false;
+  });
+  return allRight;
+}
+
+function tryUnlockNext(levelNum) {
+  const page = document.querySelector(`.page[data-page="level-${levelNum}"]`);
+  const nextBtn = page.querySelector('[data-next]');
+  if (checkLevelComplete(levelNum) && nextBtn) {
+    nextBtn.disabled = false;
+  }
+}
+
+function markLevelDone(levelNum) {
+  state.completed.add(levelNum);
+  saveProgress();
+  updateTopbar();
+  renderMap();
+}
+
+/* ===================== 答题逻辑 ===================== */
+function attachQuizHandlers() {
+  document.querySelectorAll('.quiz').forEach(quiz => {
+    const correctIdx = +quiz.dataset.answer; // 0/1/2
+    quiz.dataset.done = '';
+    const opts = quiz.querySelectorAll('.opt');
+    const fb = quiz.querySelector('.feedback');
+    const encouragements = ['太棒了！🎉', '真聪明！🌟', '答对啦！👏', '你真是个小天才！✨', '魔法成功！🪄'];
+    const tryAgain = ['差一点点～再想想 💪', '再试一次吧！🌈', '别灰心，加油！💖'];
+
+    opts.forEach(opt => {
+      opt.addEventListener('click', () => {
+        if (quiz.dataset.done) return; // 已答过
+        const idx = +opt.dataset.idx;
+        opts.forEach(o => o.disabled = true);
+        if (idx === correctIdx) {
+          opt.classList.add('correct');
+          const msg = encouragements[Math.floor(Math.random() * encouragements.length)];
+          fb.className = 'feedback show ok';
+          fb.innerHTML = `<strong>${msg}</strong> 答案正确！${quiz.dataset.okHint || ''}`;
+          quiz.dataset.done = '1';
+        } else {
+          opt.classList.add('wrong');
+          // 同时高亮正确答案
+          opts.forEach(o => {
+            if (+o.dataset.idx === correctIdx) o.classList.add('correct');
+          });
+          const msg = tryAgain[Math.floor(Math.random() * tryAgain.length)];
+          fb.className = 'feedback show no';
+          fb.innerHTML = `<strong>${msg}</strong> ${quiz.dataset.noHint || '再仔细看看题目和上面的讲解哦～'}`;
+          // 错题 1.5s 后允许重试
+          setTimeout(() => {
+            opts.forEach(o => {
+              o.disabled = false;
+              o.classList.remove('wrong', 'correct');
+            });
+            fb.classList.remove('show');
+            quiz.dataset.done = '';
+          }, 1800);
+        }
+        // 检查是否本关全对
+        const page = quiz.closest('.page');
+        const lv = +page.dataset.page.split('-')[1];
+        if (checkLevelComplete(lv)) {
+          markLevelDone(lv);
+          tryUnlockNext(lv);
+          // 滚动到底部提示
+          setTimeout(() => {
+            const nav = page.querySelector('.level-nav');
+            nav.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (lv < 6) {
+              showToast('🎉 闯关成功！可以进入下一关啦～');
+            } else {
+              showToast('🏆 全部答对！快去领取证书吧～');
+            }
+          }, 400);
+        }
+      });
+    });
+  });
+}
+
+/* ===================== Toast 提示 ===================== */
+function showToast(text) {
+  const old = document.getElementById('toast');
+  if (old) old.remove();
+  const t = document.createElement('div');
+  t.id = 'toast';
+  t.textContent = text;
+  t.style.cssText = `
+    position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%);
+    background: var(--orange); color: white;
+    border: 3px solid var(--ink); border-radius: 20px;
+    padding: 12px 24px; font-family: 'ZCOOL KuaiLe'; font-size: 18px;
+    box-shadow: var(--shadow); z-index: 200;
+    animation: fadeUp 0.4s;
+  `;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
+
+/* ===================== 撒花 ===================== */
+function launchConfetti() {
+  const box = document.getElementById('confetti');
+  box.innerHTML = '';
+  const emojis = ['🎉', '🎊', '⭐', '✨', '🌟', '💖', '🎈', '🏆', '🥇'];
+  for (let i = 0; i < 60; i++) {
+    const span = document.createElement('span');
+    span.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    span.style.left = Math.random() * 100 + 'vw';
+    span.style.fontSize = (20 + Math.random() * 22) + 'px';
+    span.style.animationDuration = (3 + Math.random() * 3) + 's';
+    span.style.animationDelay = Math.random() * 2 + 's';
+    box.appendChild(span);
+  }
+}
+
+/* ===================== 事件绑定 ===================== */
+function bindEvents() {
+  // 开始按钮
+  document.getElementById('startBtn').addEventListener('click', () => gotoPage('level-1'));
+  // 回家
+  document.getElementById('backHome').addEventListener('click', () => gotoPage('home'));
+  document.getElementById('backHome2').addEventListener('click', () => gotoPage('home'));
+  // 重玩
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    if (confirm('确定要重置所有进度，从头开始吗？')) {
+      state.completed.clear();
+      saveProgress();
+      renderMap();
+      gotoPage('home');
+    }
+  });
+  // 地图关卡点击
+  document.querySelectorAll('#map .level-card').forEach(card => {
+    card.addEventListener('click', () => {
+      if (card.classList.contains('locked')) {
+        showToast('🔒 还没解锁哦，先去闯上一关！');
+        return;
+      }
+      gotoPage('level-' + card.dataset.level);
+    });
+  });
+  // 关卡内导航
+  document.querySelectorAll('.nav-btn[data-goto]').forEach(btn => {
+    btn.addEventListener('click', () => gotoPage(btn.dataset.goto));
+  });
+  document.querySelectorAll('.nav-btn.primary[data-next]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!btn.disabled) gotoPage(btn.dataset.next);
+    });
+  });
+  // 进度小圆点点击
+  document.querySelectorAll('.dot').forEach(d => {
+    d.addEventListener('click', () => {
+      const i = +d.dataset.i;
+      if (state.completed.has(i) || state.current === 'level-' + i) {
+        gotoPage('level-' + i);
+      } else {
+        showToast('🔒 这一关还没解锁～');
+      }
+    });
+    d.style.cursor = 'pointer';
+  });
+}
+
+/* ===================== 答题提示数据 ===================== */
+function attachHints() {
+  // 关卡 1
+  document.querySelector('.page[data-page="level-1"] [data-quiz="1"]').dataset.okHint = '函数就像一个"魔法盒子"，把东西放进去会变出新东西来～';
+  document.querySelector('.page[data-page="level-1"] [data-quiz="2"]').dataset.okHint = '"hello" 是被传给 print 函数的"小礼物"～';
+
+  // 关卡 2
+  document.querySelector('.page[data-page="level-2"] [data-quiz="1"]').dataset.okHint = '函数最大的好处就是：写一次，能用很多很多次！';
+  document.querySelector('.page[data-page="level-2"] [data-quiz="2"]').dataset.okHint = '只要不断调用它，想多少次都可以～';
+
+  // 关卡 3
+  document.querySelector('.page[data-page="level-3"] [data-quiz="1"]').dataset.okHint = '"def" 是 define（定义）的缩写～';
+  document.querySelector('.page[data-page="level-3"] [data-quiz="2"]').dataset.okHint = '函数需要"调用"才运行，否则只是一段沉睡的咒语～';
+  document.querySelector('.page[data-page="level-3"] [data-quiz="2"]').dataset.noHint = '提示：没召唤魔法，魔法不会自己跑出来～';
+
+  // 关卡 4
+  document.querySelector('.page[data-page="level-4"] [data-quiz="1"]').dataset.okHint = '参数就是"礼物"～';
+  document.querySelector('.page[data-page="level-4"] [data-quiz="2"]').dataset.okHint = '想要几个有几个，用逗号分开～';
+
+  // 关卡 5
+  document.querySelector('.page[data-page="level-5"] [data-quiz="1"]').dataset.okHint = '定义函数 def func(<b>name</b>) 里的 name 是形参～';
+  document.querySelector('.page[data-page="level-5"] [data-quiz="2"]').dataset.okHint = '调用时 func(<b>"小白"</b>) 里的 "小白" 是实参～';
+
+  // 关卡 6
+  document.querySelector('.page[data-page="level-6"] [data-quiz="1"]').dataset.okHint = '按顺序一一对应，就是"位置传参"～';
+  document.querySelector('.page[data-page="level-6"] [data-quiz="2"]').dataset.okHint = '不传就用默认 10，这就是"默认参数"的魔法～';
+}
+
+/* ===================== 初始化 ===================== */
+function init() {
+  attachQuizHandlers();
+  attachHints();
+  bindEvents();
+  renderMap();
+  updateTopbar();
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
